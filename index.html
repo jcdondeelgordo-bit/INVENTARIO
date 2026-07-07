@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Inventario · Donde el Gordo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --shell:#15181b;
+    --paper:#eef1ee;
+    --ink:#15181b;
+    --pizza:#d99a3f;
+    --cocina:#4f8a5b;
+    --parrilla:#c9463b;
+    --nevera:#3f7ea6;
+    --ingreso:#7d6bab;
+    --ok:#2f9e5e;
+    --danger:#c9463b;
+  }
+  *{-webkit-tap-highlight-color:transparent;}
+  body{font-family:'Inter',sans-serif;background:var(--shell);}
+  .font-display{font-family:'Oswald',sans-serif;letter-spacing:.02em;}
+  .font-mono{font-family:'JetBrains Mono',monospace;}
+  .screen{display:none;}
+  .screen.active{display:flex;}
+  .ticket{
+    background:var(--paper);
+    border-radius:18px;
+    box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 12px 30px rgba(0,0,0,.35);
+  }
+  .ticket-notch{
+    position:relative;
+  }
+  .ticket-notch::before, .ticket-notch::after{
+    content:"";
+    position:absolute;
+    width:18px;height:18px;
+    background:var(--shell);
+    border-radius:50%;
+    top:50%;
+    transform:translateY(-50%);
+  }
+  .ticket-notch::before{left:-9px;}
+  .ticket-notch::after{right:-9px;}
+  .area-btn{
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .area-btn:active{transform:scale(.97);}
+  .stamp{
+    animation:stampIn .28s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes stampIn{
+    0%{transform:scale(0) rotate(-18deg);opacity:0;}
+    100%{transform:scale(1) rotate(-8deg);opacity:1;}
+  }
+  input[type=number]::-webkit-inner-spin-button{opacity:1;}
+  .input-count{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:1.15rem;
+  }
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px;}
+</style>
+</head>
+<body class="min-h-screen text-[var(--ink)]">
+
+<div id="app" class="max-w-md mx-auto min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="px-5 pt-6 pb-3 text-[var(--paper)]">
+    <p class="font-display uppercase text-xs tracking-[0.25em] text-white/40">Donde el Gordo</p>
+    <h1 class="font-display uppercase text-2xl font-semibold -mt-0.5">Control de inventario</h1>
+  </header>
+
+  <!-- SCREEN 1: SETUP -->
+  <section id="screen-setup" class="screen active flex-1 flex-col px-5 pb-8 gap-4">
+    <div class="ticket p-6 mt-2">
+      <p class="font-display uppercase text-sm tracking-widest text-black/50 mb-4">Nueva jornada</p>
+
+      <label class="block text-sm font-semibold mb-1.5">Fecha</label>
+      <input id="input-fecha" type="date" class="w-full mb-5 px-4 py-3 rounded-xl bg-white border border-black/10 font-mono text-base">
+
+      <label class="block text-sm font-semibold mb-1.5">Turno</label>
+      <select id="input-turno" class="w-full mb-6 px-4 py-3 rounded-xl bg-white border border-black/10 font-medium text-base">
+        <option value="Día">☀️ Día</option>
+        <option value="Noche">🌙 Noche</option>
+      </select>
+
+      <button id="btn-iniciar" class="w-full py-4 rounded-xl bg-[var(--ink)] text-white font-display uppercase tracking-wide text-base font-semibold active:scale-[.98] transition">
+        Iniciar inventario
+      </button>
+    </div>
+    <p class="text-center text-white/30 text-xs px-6">Los conteos se guardan en este celular hasta que los envíes.</p>
+  </section>
+
+  <!-- SCREEN 2: MENU DE AREAS -->
+  <section id="screen-menu" class="screen flex-1 flex-col px-5 pb-8 gap-3">
+    <div class="flex items-center justify-between mb-1 text-[var(--paper)]">
+      <div>
+        <p class="font-mono text-xs text-white/40" id="menu-fecha-turno">—</p>
+      </div>
+      <button id="btn-cambiar-jornada" class="text-xs font-semibold text-white/50 underline underline-offset-2">Cambiar</button>
+    </div>
+
+    <button data-area="pizza" class="area-btn ticket p-5 flex items-center justify-between border-l-8" style="border-color:var(--pizza)">
+      <div class="text-left">
+        <p class="font-display uppercase text-lg font-semibold">🍕 Pizzas</p>
+        <p class="text-xs text-black/40" data-count="pizza">Sin registrar</p>
+      </div>
+      <span data-check="pizza"></span>
+    </button>
+
+    <button data-area="cocina" class="area-btn ticket p-5 flex items-center justify-between border-l-8" style="border-color:var(--cocina)">
+      <div class="text-left">
+        <p class="font-display uppercase text-lg font-semibold">🔪 Cocina</p>
+        <p class="text-xs text-black/40" data-count="cocina">Sin registrar</p>
+      </div>
+      <span data-check="cocina"></span>
+    </button>
+
+    <button data-area="parrilla" class="area-btn ticket p-5 flex items-center justify-between border-l-8" style="border-color:var(--parrilla)">
+      <div class="text-left">
+        <p class="font-display uppercase text-lg font-semibold">🔥 Parrilla</p>
+        <p class="text-xs text-black/40" data-count="parrilla">Sin registrar</p>
+      </div>
+      <span data-check="parrilla"></span>
+    </button>
+
+    <button data-area="nevera" class="area-btn ticket p-5 flex items-center justify-between border-l-8" style="border-color:var(--nevera)">
+      <div class="text-left">
+        <p class="font-display uppercase text-lg font-semibold">🧊 Nevera</p>
+        <p class="text-xs text-black/40" data-count="nevera">Sin registrar</p>
+      </div>
+      <span data-check="nevera"></span>
+    </button>
+
+    <button id="btn-revisar" class="mt-2 py-4 rounded-xl bg-[var(--ok)] text-white font-display uppercase tracking-wide font-semibold active:scale-[.98] transition">
+      Revisar inventario total
+    </button>
+
+    <div class="h-px bg-white/10 my-1"></div>
+
+    <button data-area="ingreso" class="area-btn ticket p-5 flex items-center justify-between border-l-8" style="border-color:var(--ingreso)">
+      <div class="text-left">
+        <p class="font-display uppercase text-lg font-semibold">📦 Ingreso de mercancía</p>
+        <p class="text-xs text-black/40" data-count="ingreso">Sin registrar</p>
+      </div>
+      <span data-check="ingreso"></span>
+    </button>
+
+    <button id="btn-enviar-ingreso" class="py-3.5 rounded-xl bg-[var(--ingreso)] text-white font-display uppercase tracking-wide font-semibold text-sm active:scale-[.98] transition disabled:opacity-30" disabled>
+      Enviar ingreso del día
+    </button>
+  </section>
+
+  <!-- SCREEN 3: FORMULARIO DE AREA -->
+  <section id="screen-form" class="screen flex-1 flex-col">
+    <div class="px-5 pt-1 pb-3 flex items-center gap-3 text-[var(--paper)]">
+      <button id="btn-form-back" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-lg">←</button>
+      <h2 id="form-title" class="font-display uppercase text-xl font-semibold">Área</h2>
+    </div>
+    <div id="form-list" class="flex-1 overflow-y-auto px-5 pb-3 flex flex-col gap-2.5"></div>
+    <div class="px-5 pb-6 pt-2">
+      <button id="btn-guardar-area" class="w-full py-4 rounded-xl bg-[var(--ink)] text-white font-display uppercase tracking-wide font-semibold active:scale-[.98] transition">
+        Guardar área
+      </button>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: REVISION / CONSOLIDACION -->
+  <section id="screen-review" class="screen flex-1 flex-col">
+    <div class="px-5 pt-1 pb-3 flex items-center gap-3 text-[var(--paper)]">
+      <button id="btn-review-back" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-lg">←</button>
+      <h2 class="font-display uppercase text-xl font-semibold" id="review-title">Resumen</h2>
+    </div>
+    <div id="review-list" class="flex-1 overflow-y-auto px-5 pb-3 flex flex-col gap-2"></div>
+    <div class="px-5 pb-6 pt-2 flex flex-col gap-2">
+      <p class="text-center text-white/30 text-xs" id="review-empty-hint"></p>
+      <button id="btn-enviar-sheets" class="w-full py-4 rounded-xl bg-[var(--ok)] text-white font-display uppercase tracking-wide font-semibold active:scale-[.98] transition">
+        Enviar a Google Sheets
+      </button>
+    </div>
+  </section>
+
+  <!-- SCREEN: ENVIANDO -->
+  <section id="screen-sending" class="screen flex-1 flex-col items-center justify-center px-8 text-center gap-4">
+    <div class="w-14 h-14 border-4 border-white/20 border-t-white rounded-full animate-spin"></div>
+    <p class="font-display uppercase text-[var(--paper)] tracking-wide">Enviando a Google Sheets…</p>
+    <p class="text-white/40 text-sm">No cierres esta pantalla</p>
+  </section>
+
+  <!-- SCREEN: EXITO -->
+  <section id="screen-success" class="screen flex-1 flex-col items-center justify-center px-8 text-center gap-3">
+    <div class="w-20 h-20 rounded-full bg-[var(--ok)] flex items-center justify-center text-4xl">✓</div>
+    <p class="font-display uppercase text-[var(--paper)] text-xl font-semibold">Inventario enviado</p>
+    <p class="text-white/50 text-sm">Se confirmó la escritura en la hoja de cálculo.</p>
+    <button id="btn-success-menu" class="mt-4 py-3 px-6 rounded-xl bg-white/10 text-white font-semibold">Volver al menú</button>
+  </section>
+
+  <!-- SCREEN: ERROR -->
+  <section id="screen-error" class="screen flex-1 flex-col items-center justify-center px-8 text-center gap-3">
+    <div class="w-20 h-20 rounded-full bg-[var(--danger)] flex items-center justify-center text-4xl">!</div>
+    <p class="font-display uppercase text-[var(--paper)] text-xl font-semibold">No se pudo confirmar el envío</p>
+    <p class="text-white/50 text-sm">Tus datos siguen guardados en este celular. Intenta de nuevo.</p>
+    <button id="btn-retry" class="mt-4 py-3 px-8 rounded-xl bg-[var(--ok)] text-white font-semibold">Reintentar envío</button>
+  </section>
+
+</div>
+
+<iframe name="hidden_iframe" style="display:none"></iframe>
+<form id="hidden_form" method="POST" target="hidden_iframe" style="display:none">
+  <input type="hidden" name="payload">
+  <input type="hidden" name="submissionId">
+</form>
+
+<script>
+/* ===========================================================
+   CONFIGURACIÓN — reemplaza esta URL por la de tu Apps Script
+   =========================================================== */
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzo45isSgsJoCJxyvBl81Eb9fMAMwsB3GS5IRwV9QxTgk7NLfj8BiE8j5CgeP6dWgb6/exec";
+
+/* ===========================================================
+   BASE DE PRODUCTOS
+   tipo: 'g'  = solo gramos
+         'u'  = solo unidad (conteo simple)
+         'pg' = paquetes + gramos sueltos
+         'pu' = paquetes + unidades sueltas
+   =========================================================== */
+const PRODUCTOS = [
+  {n:"DESMECHADA", a:["pizza","cocina","parrilla"], t:"g"},
+  {n:"JAMON", a:["pizza","cocina"], t:"pg", ps:500, pu:"gm"},
+  {n:"QUESO PIZZA", a:["pizza","cocina"], t:"pg", ps:2500, pu:"gm"},
+  {n:"CHAMPIÑONES", a:["pizza","cocina"], t:"pg", ps:250, pu:"gm"},
+  {n:"SALCHICHA IDEAL", a:["pizza","cocina"], t:"pg", ps:610, pu:"gm", nota:"Paquete de 10 unidades"},
+  {n:"POLLO PIZZA", a:["pizza","cocina"], t:"g"},
+  {n:"CARNE PIZZA", a:["pizza","cocina"], t:"g"},
+  {n:"CHISS TREES", a:["cocina"], t:"pu", ps:24, pu:"unid"},
+  {n:"MAZORCA", a:["pizza","cocina","parrilla"], t:"pg", ps:1000, pu:"gm"},
+  {n:"SALCHICHA RANCHERA", a:["pizza","cocina"], t:"pg", ps:460, pu:"gm"},
+  {n:"SALCHICHON", a:["pizza","cocina"], t:"pg", ps:1200, pu:"gm"},
+  {n:"PAN HAMBURGUESA", a:["cocina","parrilla"], t:"pu", ps:10, pu:"unid"},
+  {n:"CARNE HAMBURGUESA", a:["cocina","parrilla"], t:"u"},
+  {n:"POLLO HAMBURGUESA", a:["cocina","parrilla"], t:"pu", ps:24, pu:"unid"},
+  {n:"PAN PERRO", a:["cocina","parrilla"], t:"pu", ps:6, pu:"unid"},
+  {n:"SALCHICHA AMERICANA", a:["cocina","parrilla"], t:"pu", ps:18, pu:"unid"},
+  {n:"SALCHICHA SUIZA", a:["cocina","parrilla"], t:"pu", ps:8, pu:"unid"},
+  {n:"PAPA FRANCESA", a:["cocina","parrilla"], t:"pg", ps:2500, pu:"gm"},
+  {n:"CHORIZOS", a:["cocina","parrilla"], t:"pu", ps:10, pu:"unid"},
+  {n:"COSTILLITAS", a:["cocina"], t:"u"},
+  {n:"CHURRASCOS", a:["cocina"], t:"u"},
+  {n:"PECHUGA", a:["cocina"], t:"u"},
+  {n:"GASEOSA 350", a:["nevera"], t:"u"},
+  {n:"JUGO HIT 500", a:["nevera"], t:"u"},
+  {n:"GASEOSA 400", a:["nevera"], t:"u"},
+  {n:"GASEOSA 500", a:["nevera"], t:"u"},
+  {n:"GASEOSA 1.5", a:["nevera"], t:"u"},
+  {n:"MAZORCADA", a:["cocina"], t:"u"},
+  {n:"GATORADE", a:["nevera"], t:"u"},
+  {n:"GASEOSA 3.0", a:["nevera"], t:"u"},
+  {n:"TEE", a:["nevera"], t:"u"},
+  {n:"CERVEZA POKER", a:["nevera"], t:"u"},
+  {n:"AGUA CON GAS", a:["nevera"], t:"u"},
+  {n:"AGUA SIN GAS", a:["nevera"], t:"u"},
+  {n:"PICADAS", a:["cocina"], t:"u"},
+  {n:"SAVILOE 420", a:["nevera"], t:"u"},
+  {n:"CHORIZO CUNCIA", a:["cocina","parrilla"], t:"u"},
+  {n:"CORONA", a:["nevera"], t:"u"},
+  {n:"SPEED", a:["nevera"], t:"u"},
+  {n:"MALTA 1.5", a:["nevera"], t:"u"},
+  {n:"CORONITA", a:["nevera"], t:"u"},
+  {n:"BRETAÑA", a:["nevera"], t:"u"},
+  {n:"JUGO HIT 1.5", a:["nevera"], t:"u"},
+  {n:"TOCINETA", a:["pizza","cocina","parrilla"], t:"u"},
+  {n:"COLA Y POLA LATA", a:["nevera"], t:"u"},
+  {n:"H2O", a:["nevera"], t:"u"},
+  {n:"PULPA FRUTA", a:["cocina"], t:"u"},
+  {n:"YUCA", a:["cocina"], t:"u"},
+  {n:"LOMO DE CERDO", a:["cocina"], t:"u"},
+  {n:"PAPA RIPIO", a:["cocina"], t:"u"},
+  {n:"QUESO TAJADO", a:["cocina","parrilla"], t:"pg", ps:2400, pu:"gm"},
+  {n:"PEPEREONY", a:["pizza","cocina"], t:"pg", ps:500, pu:"gm"},
+  {n:"LECHE", a:["cocina"], t:"pg", ps:900, pu:"ml"},
+  {n:"ELECTROLIT", a:["nevera"], t:"u"},
+  {n:"COLA Y POLA 1.5", a:["nevera"], t:"u"},
+  {n:"MINI CHURRASCO", a:["cocina"], t:"u"},
+  {n:"COLA Y POLA 330", a:["nevera"], t:"u"},
+  {n:"MASAS HECHAS", a:["pizza"], t:"u"},
+  {n:"MASAS QUEDARON", a:["pizza"], t:"u"}
+];
+PRODUCTOS.forEach((p,i)=>{ p.id = "p"+i; });
+
+const AREA_LABELS = {pizza:"Pizzas", cocina:"Cocina", parrilla:"Parrilla", nevera:"Nevera", ingreso:"Ingreso de mercancía"};
+
+/* ===========================================================
+   ESTADO
+   =========================================================== */
+let state = { fecha:null, turno:null, areaActual:null };
+
+function claveBorrador(area){
+  return `borrador_${state.fecha}_${state.turno}_${area}`;
+}
+
+function leerBorrador(area){
+  try{
+    const raw = localStorage.getItem(claveBorrador(area));
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+
+function guardarBorrador(area, datos){
+  localStorage.setItem(claveBorrador(area), JSON.stringify(datos));
+}
+
+/* ===========================================================
+   NAVEGACIÓN
+   =========================================================== */
+function mostrarPantalla(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+/* ---------- Pantalla 1: setup ---------- */
+const inputFecha = document.getElementById("input-fecha");
+const inputTurno = document.getElementById("input-turno");
+inputFecha.value = new Date().toISOString().slice(0,10);
+
+document.getElementById("btn-iniciar").addEventListener("click", ()=>{
+  state.fecha = inputFecha.value;
+  state.turno = inputTurno.value;
+  entrarAlMenu();
+});
+
+/* ---------- Pantalla 2: menú de áreas ---------- */
+function entrarAlMenu(){
+  document.getElementById("menu-fecha-turno").textContent = `${state.fecha} · ${state.turno}`;
+  ["pizza","cocina","parrilla","nevera","ingreso"].forEach(actualizarEstadoBoton);
+  mostrarPantalla("screen-menu");
+}
+
+function actualizarEstadoBoton(area){
+  const datos = leerBorrador(area);
+  const cantidad = Object.keys(datos).length;
+  const elCount = document.querySelector(`[data-count="${area}"]`);
+  const elCheck = document.querySelector(`[data-check="${area}"]`);
+  if(cantidad > 0){
+    elCount.textContent = `${cantidad} producto(s) registrado(s)`;
+    elCheck.innerHTML = '<span class="stamp text-2xl">✅</span>';
+  } else {
+    elCount.textContent = "Sin registrar";
+    elCheck.innerHTML = "";
+  }
+  if(area === "ingreso"){
+    document.getElementById("btn-enviar-ingreso").disabled = cantidad === 0;
+  }
+}
+
+document.getElementById("btn-cambiar-jornada").addEventListener("click", ()=>{
+  mostrarPantalla("screen-setup");
+});
+
+document.querySelectorAll("[data-area]").forEach(btn=>{
+  btn.addEventListener("click", ()=> abrirFormularioArea(btn.dataset.area));
+});
+
+/* ---------- Pantalla 3: formulario dinámico ---------- */
+function productosDeArea(area){
+  if(area === "ingreso") return PRODUCTOS; // todos, mismo orden
+  return PRODUCTOS.filter(p => p.a.includes(area));
+}
+
+function abrirFormularioArea(area){
+  state.areaActual = area;
+  document.getElementById("form-title").textContent = AREA_LABELS[area];
+  const lista = document.getElementById("form-list");
+  lista.innerHTML = "";
+  const datos = leerBorrador(area);
+  const productos = productosDeArea(area);
+  const color = getComputedStyle(document.documentElement).getPropertyValue(`--${area}`) || "#333";
+
+  productos.forEach(p=>{
+    const guardado = datos[p.id] || {};
+    const card = document.createElement("div");
+    card.className = "ticket p-4";
+    card.style.borderLeft = `6px solid ${color}`;
+
+    let camposHtml = "";
+    if(p.t === "g"){
+      camposHtml = `
+        <label class="text-xs text-black/40 block mb-1">Gramos</label>
+        <input type="number" inputmode="decimal" min="0" data-field="valor" data-id="${p.id}"
+          class="input-count w-full px-3 py-2.5 rounded-lg bg-white border border-black/10"
+          value="${guardado.valor ?? ''}" placeholder="0">`;
+    } else if(p.t === "u"){
+      camposHtml = `
+        <label class="text-xs text-black/40 block mb-1">Cantidad</label>
+        <input type="number" inputmode="numeric" min="0" data-field="valor" data-id="${p.id}"
+          class="input-count w-full px-3 py-2.5 rounded-lg bg-white border border-black/10"
+          value="${guardado.valor ?? ''}" placeholder="0">`;
+    } else if(p.t === "pg"){
+      camposHtml = `
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-black/40 block mb-1">Paquetes</label>
+            <input type="number" inputmode="numeric" min="0" data-field="paquetes" data-id="${p.id}"
+              class="input-count w-full px-3 py-2.5 rounded-lg bg-white border border-black/10"
+              value="${guardado.paquetes ?? ''}" placeholder="0">
+          </div>
+          <div>
+            <label class="text-xs text-black/40 block mb-1">Gramos sueltos</label>
+            <input type="number" inputmode="decimal" min="0" data-field="sueltos" data-id="${p.id}"
+              class="input-count w-full px-3 py-2.5 rounded-lg bg-white border border-black/10"
+              value="${guardado.sueltos ?? ''}" placeholder="0">
+          </div>
+        </div>`;
+    } else if(p.t === "pu"){
+      camposHtml = `
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-black/40 block mb-1">Paquetes</label>
+            <input type="number" inputmode="numeric" min="0" data-field="paquetes" data-id="${p.id}"
+              class="input-count w-full px-3 py-2.5 rounded-lg bg-white border border-black/10"
+              value="${guardado.paquetes ?? ''}" placeholder="0">
+          </div>
+          <div>
+            <label class="text-xs text-black/40 block mb-1">Unidades sueltas</label>
+            <input type="number" inputmode="numeric" min="0" data-field="sueltos" data-id="${p.id}"
+              class="input-count w-full px-3 py-2.5 rounded-lg bg-white border border-black/10"
+              value="${guardado.sueltos ?? ''}" placeholder="0">
+          </div>
+        </div>`;
+    }
+
+    card.innerHTML = `
+      <div class="flex items-baseline justify-between mb-2">
+        <p class="font-semibold text-sm">${p.n}</p>
+        <p class="text-[10px] text-black/35 font-mono">${p.t==="pg"||p.t==="pu" ? `pq. de ${p.ps} ${p.pu}` : (p.t==="g" ? "gramaje" : "unidad")}</p>
+      </div>
+      ${camposHtml}
+      ${p.nota ? `<p class="text-[10px] text-black/35 mt-1.5">${p.nota}</p>` : ""}
+    `;
+    lista.appendChild(card);
+  });
+
+  mostrarPantalla("screen-form");
+}
+
+document.getElementById("btn-form-back").addEventListener("click", ()=> entrarAlMenu());
+
+document.getElementById("btn-guardar-area").addEventListener("click", ()=>{
+  const area = state.areaActual;
+  const productos = productosDeArea(area);
+  const nuevo = {};
+
+  productos.forEach(p=>{
+    if(p.t === "g" || p.t === "u"){
+      const input = document.querySelector(`[data-id="${p.id}"][data-field="valor"]`);
+      const v = parseFloat(input.value);
+      if(!isNaN(v) && v > 0) nuevo[p.id] = { valor: v };
+    } else {
+      const inputPq = document.querySelector(`[data-id="${p.id}"][data-field="paquetes"]`);
+      const inputSu = document.querySelector(`[data-id="${p.id}"][data-field="sueltos"]`);
+      const pq = parseFloat(inputPq.value) || 0;
+      const su = parseFloat(inputSu.value) || 0;
+      if(pq > 0 || su > 0) nuevo[p.id] = { paquetes: pq, sueltos: su };
+    }
+  });
+
+  guardarBorrador(area, nuevo);
+  entrarAlMenu();
+});
+
+/* ===========================================================
+   CÁLCULO DE TOTALES POR PRODUCTO EN UN ÁREA
+   =========================================================== */
+function totalEnArea(p, entrada){
+  if(!entrada) return 0;
+  if(p.t === "g" || p.t === "u") return entrada.valor || 0;
+  // pg o pu
+  return (entrada.paquetes || 0) * p.ps + (entrada.sueltos || 0);
+}
+
+function unidadDe(p){
+  if(p.t === "g" || p.t === "pg") return p.pu === "ml" ? "ml" : "gm";
+  return "unid";
+}
+
+/* ---------- Pantalla 4: revisión / consolidación (Inventario) ---------- */
+const AREAS_INVENTARIO = ["pizza","cocina","parrilla","nevera"];
+
+document.getElementById("btn-revisar").addEventListener("click", ()=>{
+  construirRevision("inventario");
+});
+
+document.getElementById("btn-enviar-ingreso").addEventListener("click", ()=>{
+  construirRevision("ingreso");
+});
+
+let revisionActual = null; // {tipo, filas:[{producto,area,total,unidad}], sheet}
+
+function construirRevision(tipo){
+  const lista = document.getElementById("review-list");
+  lista.innerHTML = "";
+  const filas = []; // filas planas por área -> lo que se envía
+  const consolidado = {}; // productoId -> {nombre, total, unidad, partes:[{area,total}]}
+
+  const areas = tipo === "inventario" ? AREAS_INVENTARIO : ["ingreso"];
+
+  areas.forEach(area=>{
+    const datos = leerBorrador(area);
+    productosDeArea(area).forEach(p=>{
+      if(area !== "ingreso" && !p.a.includes(area)) return;
+      const entrada = datos[p.id];
+      const total = totalEnArea(p, entrada);
+      if(total > 0){
+        filas.push({ area: area==="ingreso" ? "Ingreso" : AREA_LABELS[area], producto:p.n, total, unidad:unidadDe(p) });
+        if(!consolidado[p.id]) consolidado[p.id] = { nombre:p.n, total:0, unidad:unidadDe(p), partes:[] };
+        consolidado[p.id].total += total;
+        consolidado[p.id].partes.push({ area: area==="ingreso" ? "Ingreso" : AREA_LABELS[area], total });
+      }
+    });
+  });
+
+  document.getElementById("review-title").textContent = tipo === "inventario" ? "Inventario total" : "Ingreso del día";
+  document.getElementById("review-empty-hint").textContent = filas.length === 0 ? "No hay productos registrados todavía." : "";
+
+  const ids = Object.keys(consolidado);
+  if(ids.length === 0){
+    lista.innerHTML = `<p class="text-white/40 text-sm text-center mt-8">Guarda al menos un área con datos para poder revisar.</p>`;
+  }
+
+  ids.forEach(id=>{
+    const c = consolidado[id];
+    const desglose = c.partes.length > 1
+      ? c.partes.map(pt=>`<span class="font-mono">${pt.area}: ${pt.total}</span>`).join(" + ")
+      : "";
+    const card = document.createElement("div");
+    card.className = "ticket p-4 flex items-center justify-between";
+    card.innerHTML = `
+      <div>
+        <p class="font-semibold text-sm">${c.nombre}</p>
+        ${desglose ? `<p class="text-[10px] text-black/40 mt-0.5">${desglose}</p>` : ""}
+      </div>
+      <div class="flex items-center gap-3">
+        <p class="font-mono font-bold text-lg">${c.total} <span class="text-xs font-normal text-black/40">${c.unidad}</span></p>
+      </div>
+    `;
+    lista.appendChild(card);
+  });
+
+  revisionActual = { tipo, filas, sheet: tipo === "inventario" ? "Inventario" : "Ingresos" };
+  mostrarPantalla("screen-review");
+}
+
+document.getElementById("btn-review-back").addEventListener("click", ()=> entrarAlMenu());
+
+/* ===========================================================
+   ENVÍO A GOOGLE SHEETS (iframe oculto + verificación JSONP)
+   =========================================================== */
+function generarIdEnvio(){
+  return "env_" + Date.now() + "_" + Math.random().toString(36).slice(2,8);
+}
+
+document.getElementById("btn-enviar-sheets").addEventListener("click", ()=>{
+  if(!revisionActual || revisionActual.filas.length === 0) return;
+
+  const submissionId = generarIdEnvio();
+  const payload = revisionActual.filas.map(f => ({
+    fecha: state.fecha,
+    turno: state.turno,
+    area: f.area,
+    producto: f.producto,
+    total: f.total,
+    hoja: revisionActual.sheet
+  }));
+
+  const form = document.getElementById("hidden_form");
+  form.action = WEB_APP_URL;
+  form.querySelector('[name="payload"]').value = JSON.stringify(payload);
+  form.querySelector('[name="submissionId"]').value = submissionId;
+
+  mostrarPantalla("screen-sending");
+  form.submit();
+
+  // damos un momento a que Apps Script procese, luego verificamos
+  setTimeout(()=> verificarEnvio(submissionId, revisionActual), 1800);
+});
+
+function verificarEnvio(submissionId, revisionData, intento){
+  intento = intento || 1;
+  const callbackName = "verifyCb_" + submissionId.replace(/[^a-zA-Z0-9]/g, "");
+
+  window[callbackName] = function(resp){
+    delete window[callbackName];
+    script.remove();
+    if(resp && resp.ok){
+      // limpiar borradores enviados
+      const areas = revisionData.tipo === "inventario" ? AREAS_INVENTARIO : ["ingreso"];
+      areas.forEach(a => localStorage.removeItem(claveBorrador(a)));
+      mostrarPantalla("screen-success");
+    } else if(intento < 4){
+      setTimeout(()=> verificarEnvio(submissionId, revisionData, intento + 1), 1500);
+    } else {
+      mostrarPantalla("screen-error");
+    }
+  };
+
+  const script = document.createElement("script");
+  script.src = `${WEB_APP_URL}?verify=${encodeURIComponent(submissionId)}&callback=${callbackName}`;
+  script.onerror = function(){
+    delete window[callbackName];
+    if(intento < 4){
+      setTimeout(()=> verificarEnvio(submissionId, revisionData, intento + 1), 1500);
+    } else {
+      mostrarPantalla("screen-error");
+    }
+  };
+  document.body.appendChild(script);
+}
+
+document.getElementById("btn-success-menu").addEventListener("click", ()=> entrarAlMenu());
+document.getElementById("btn-retry").addEventListener("click", ()=>{
+  mostrarPantalla("screen-review");
+});
+</script>
+</body>
+</html>
